@@ -1,0 +1,8 @@
+{
+  "mae": 0.04597109908267007,
+  "psnr": 24.1758139602055,
+  "loss": 0.07817630162510847,
+  "images": 5790,
+  "split": "test",
+  "model": "/kaggle/working/runs/colorization_option_a/best.pt"
+}

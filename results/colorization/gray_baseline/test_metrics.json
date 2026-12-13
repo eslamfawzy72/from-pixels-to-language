@@ -1,0 +1,8 @@
+{
+  "mae": 0.05863773112470004,
+  "psnr": 22.624093749156682,
+  "loss": 0.10264672611249749,
+  "images": 5790,
+  "split": "test",
+  "model": "gray baseline (no color)"
+}
