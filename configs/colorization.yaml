@@ -1,0 +1,45 @@
+# Colorization (Milestone 2, Task 2.1): grayscale L -> color ab with the Milestone 1 ResNet-50 encoder.
+#   python -m src.cli train --task colorization --config configs/colorization.yaml
+# Override any value with --set, e.g. --epochs 30 --set train.skip_connections=false
+#
+# Option A (this file): encoder fully frozen, only the U-Net decoder is trained.
+# Stage B: continue from the Option A checkpoint with layer3 + layer4 unfrozen:
+#   --set train.init_checkpoint=outputs/runs/<option A run>/best.pt \
+#   --set "train.trainable_stages=[layer3, layer4]" --set train.learning_rate=0.0001 --run-name colorization_stage_b
+
+train:
+  encoder_checkpoint: checkpoints/resnet50_pretrained_best/best.pt   # Milestone 1 classifier (74.85% test)
+  init_checkpoint: null        # a colorization best.pt to continue from (Stage B)
+  trainable_stages: []         # [] = encoder fully frozen; e.g. [layer3, layer4] to fine-tune those stages
+  encoder_lr_scale: 0.1        # unfrozen encoder stages learn 10x slower than the decoder
+  skip_connections: true       # false = plain encoder-decoder (ablation)
+  decoder_channels: [256, 128, 64, 32]
+  bottleneck_channels: 512     # 1x1 conv that reduces layer4 from 2048 channels
+  epochs: 20
+  batch_size: 32
+  optimizer: adamw
+  learning_rate: 0.0005        # decoder starts from random weights
+  weight_decay: 0.0001
+  scheduler: cosine
+  warmup_epochs: 1
+  min_lr: 0.0
+  early_stopping_patience: 5   # stop after 5 epochs without a lower validation loss
+  monitor: val_loss            # L1 on ab / 110 (lower is better)
+  amp: true                    # mixed precision on CUDA (faster on a T4); ignored on CPU
+  seed: 42
+  device: auto
+
+data:
+  num_workers: 2               # Kaggle/Colab: 2-4
+  image_size: 224              # same size the encoder was trained at
+
+output:
+  dir: outputs/runs
+  run_name: null               # null -> colorization_frozen_<timestamp>
+
+tracking:
+  enabled: true
+  experiment: colorization
+  dir: outputs/mlflow          # on Colab/Kaggle point this at persistent storage
+  tracking_uri: null
+  log_checkpoints: false

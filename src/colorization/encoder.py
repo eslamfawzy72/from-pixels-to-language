@@ -129,6 +129,30 @@ class ResNetEncoder(nn.Module):
         return names
 
 
+def build_classifier(model_name: str, num_classes: int, model_kwargs: Optional[dict] = None) -> nn.Module:
+    """Rebuild the classifier architecture an encoder is cut from, with untrained weights.
+
+    ImageNet weights are not downloaded: the caller loads trained weights into the model anyway.
+    """
+    if model_name not in SUPPORTED_MODELS:
+        raise ValueError(f"Model {model_name!r} cannot be used as the encoder; "
+                         f"supported: {', '.join(SUPPORTED_MODELS)}")
+    kwargs = dict(model_kwargs or {})
+    if kwargs.get("use_attention"):
+        raise ValueError("resnet50_article with attention blocks is not supported as the encoder")
+    if model_name in pretrained_models():
+        kwargs["pretrained"] = False
+    return create_model(model_name, num_classes=num_classes, **kwargs)
+
+
+def encoder_spec(checkpoint_path: PathLike) -> dict:
+    """The architecture recorded in a classification checkpoint: model_name, num_classes, model_kwargs."""
+    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+    config = checkpoint.get("config") or {}
+    return {"model_name": config.get("model_name"), "num_classes": config.get("num_classes"),
+            "model_kwargs": dict(config.get("model_kwargs") or {})}
+
+
 def load_encoder(checkpoint_path: PathLike, map_location: Union[str, torch.device] = "cpu") -> ResNetEncoder:
     """Build the encoder from a Milestone 1 classification checkpoint (``best.pt`` from ``train``).
 
@@ -138,17 +162,10 @@ def load_encoder(checkpoint_path: PathLike, map_location: Union[str, torch.devic
     """
     checkpoint = torch.load(checkpoint_path, map_location=map_location, weights_only=True)
     config = checkpoint.get("config") or {}
-    name = config.get("model_name")
-    if name not in SUPPORTED_MODELS:
-        raise ValueError(f"{checkpoint_path}: model {name!r} cannot be used as the encoder; "
-                         f"supported: {', '.join(SUPPORTED_MODELS)}")
-    kwargs = dict(config.get("model_kwargs") or {})
-    if kwargs.get("use_attention"):
-        raise ValueError(f"{checkpoint_path}: resnet50_article with attention blocks is not supported")
-    if name in pretrained_models():
-        kwargs["pretrained"] = False
-
-    model = create_model(name, num_classes=config["num_classes"], **kwargs)
+    try:
+        model = build_classifier(config.get("model_name"), config.get("num_classes"), config.get("model_kwargs"))
+    except ValueError as error:
+        raise ValueError(f"{checkpoint_path}: {error}") from None
     model.load_state_dict(checkpoint["model_state"])
     return ResNetEncoder(model)
 

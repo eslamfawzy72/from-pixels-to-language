@@ -11,7 +11,13 @@ Examples:
     python -m src.cli predict --task classification --checkpoint outputs/runs/<run>/best.pt --image bird.jpg
     python -m src.cli gradcam --task classification --checkpoint outputs/runs/<run>/best.pt
 
-Settings come from a YAML file (see ``configs/classification.yaml``).
+    python -m src.cli train --task colorization --config configs/colorization.yaml
+    python -m src.cli evaluate --task colorization --baseline --split test       # gray baseline, no model
+    python -m src.cli evaluate --task colorization --checkpoint outputs/runs/<run>/best.pt --split test
+    python -m src.cli predict --task colorization --checkpoint outputs/runs/<run>/best.pt --image bird.jpg
+
+Settings come from a YAML file (see ``configs/classification.yaml`` and ``configs/colorization.yaml``;
+each task uses its own file when ``--config`` is not given).
 Shortcut flags (``--model``, ``--epochs``, ``--lr``, ...) and generic
 ``--set section.key=value`` overrides are applied on top of it.
 """
@@ -26,8 +32,9 @@ from typing import Any, Optional, Sequence
 
 import yaml
 
-TASKS = ("classification",)
+TASKS = ("classification", "colorization")
 DEFAULT_CONFIG = Path("configs/classification.yaml")
+TASK_CONFIGS = {"classification": DEFAULT_CONFIG, "colorization": Path("configs/colorization.yaml")}
 DEFAULT_TUNING = Path("configs/tuning.yaml")
 
 
@@ -61,7 +68,7 @@ def apply_override(settings: dict[str, Any], assignment: str) -> None:
 
 def resolve_train_settings(args: argparse.Namespace, preset: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     """Load the config file and apply ``preset`` train values, shortcut flags and ``--set`` overrides (later wins)."""
-    settings = copy.deepcopy(load_settings(args.config))
+    settings = copy.deepcopy(load_settings(args.config or TASK_CONFIGS[args.task]))
     settings["train"].update(preset or {})
     shortcuts = {
         "train.model_name": args.model,
@@ -93,6 +100,8 @@ def default_run_name(model_name: str) -> str:
 
 
 def cmd_train(args: argparse.Namespace) -> None:
+    if args.task == "colorization":
+        return cmd_train_colorization(args)
     from src.tasks.classification import train_classification
     from src.training import TrainConfig
     from src.training.tracking import MLflowTracker
@@ -115,6 +124,34 @@ def cmd_train(args: argparse.Namespace) -> None:
                            tracking_uri=tracking.get("tracking_uri"),
                            log_checkpoints=tracking.get("log_checkpoints", False),
                            tags={"task": args.task, "model": config.model_name}) as tracker:
+            run(tracker)
+    else:
+        run(None)
+
+
+def cmd_train_colorization(args: argparse.Namespace) -> None:
+    from src.colorization.task import train_colorization
+    from src.colorization.train import ColorizationConfig
+    from src.training.tracking import MLflowTracker
+
+    settings = resolve_train_settings(args)
+    config = ColorizationConfig.from_dict(settings["train"])
+    stages = "_".join(config.trainable_stages) or "frozen"
+    run_name = settings["output"].get("run_name") or default_run_name(f"colorization_{stages}")
+    run_dir = Path(settings["output"].get("dir") or "outputs/runs") / run_name
+    data = settings["data"]
+    tracking = settings["tracking"]
+
+    def run(tracker: Optional[MLflowTracker]) -> None:
+        train_colorization(config, run_dir, num_workers=data.get("num_workers", 2),
+                           image_size=data.get("image_size", 224), tracker=tracker)
+
+    if tracking.get("enabled", True):
+        with MLflowTracker(tracking.get("experiment", "colorization"), run_name=run_name,
+                           tracking_dir=tracking.get("dir", "outputs/mlflow"),
+                           tracking_uri=tracking.get("tracking_uri"),
+                           log_checkpoints=tracking.get("log_checkpoints", False),
+                           tags={"task": "colorization", "encoder_stages_trained": stages}) as tracker:
             run(tracker)
     else:
         run(None)
@@ -145,6 +182,9 @@ def build_trials(method: str, tuning: dict[str, Any], num_trials: Optional[int] 
 
 def cmd_tune(args: argparse.Namespace) -> None:
     from src.tasks.classification import tune_classification
+
+    if args.task != "classification":
+        raise SystemExit("tune is implemented for classification only (tuning is optional in Milestone 2)")
 
     tuning = load_settings(args.space)
     args.config = args.config or Path(tuning.get("config", DEFAULT_CONFIG))  # the space file can name its base config
@@ -182,6 +222,16 @@ def cmd_compare_tuning(args: argparse.Namespace) -> None:
 
 
 def cmd_evaluate(args: argparse.Namespace) -> None:
+    if args.task == "colorization":
+        from src.colorization.task import evaluate_colorization
+
+        if args.baseline == (args.checkpoint is not None):
+            raise SystemExit("evaluate --task colorization needs exactly one of --checkpoint or --baseline")
+        evaluate_colorization(None if args.baseline else args.checkpoint, split=args.split,
+                              batch_size=args.batch_size, num_workers=args.num_workers, device=args.device)
+        return
+    if args.checkpoint is None:
+        raise SystemExit("evaluate --task classification needs --checkpoint")
     from src.tasks.classification import evaluate_classification
 
     evaluate_classification(args.checkpoint, split=args.split, batch_size=args.batch_size,
@@ -189,6 +239,11 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
 
 
 def cmd_predict(args: argparse.Namespace) -> None:
+    if args.task == "colorization":
+        from src.colorization.task import predict_colorization
+
+        predict_colorization(args.checkpoint, args.image, output_dir=args.output_dir, device=args.device)
+        return
     from src.tasks.classification import predict_classification
 
     predictions = predict_classification(args.checkpoint, args.image, top_k=args.top_k, device=args.device)
@@ -209,7 +264,7 @@ def cmd_gradcam(args: argparse.Namespace) -> None:
 def add_settings_arguments(parser: argparse.ArgumentParser) -> None:
     """Flags shared by ``train`` and ``tune`` (see :func:`resolve_train_settings`)."""
     parser.add_argument("--task", choices=TASKS, required=True)
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help=f"YAML settings (default: {DEFAULT_CONFIG})")
+    parser.add_argument("--config", type=Path, help="YAML settings (default: configs/<task>.yaml)")
     parser.add_argument("--model", help="architecture name, e.g. resnet18")
     parser.add_argument("--epochs", type=int)
     parser.add_argument("--lr", type=float, help="initial learning rate")
@@ -253,25 +308,29 @@ def build_parser() -> argparse.ArgumentParser:
     compare.add_argument("--output", type=Path, help="also save the Markdown table to this file")
     compare.set_defaults(func=cmd_compare_tuning)
 
-    evaluate = commands.add_parser("evaluate", help="evaluate a checkpoint on the val or test split")
+    evaluate = commands.add_parser("evaluate", help="evaluate a checkpoint (or the colorization gray baseline)")
     evaluate.add_argument("--task", choices=TASKS, required=True)
-    evaluate.add_argument("--checkpoint", type=Path, required=True)
+    evaluate.add_argument("--checkpoint", type=Path)
+    evaluate.add_argument("--baseline", action="store_true",
+                          help="colorization: score the gray input itself (no model, no checkpoint)")
     evaluate.add_argument("--split", choices=("val", "test"), default="test")
     evaluate.add_argument("--batch-size", type=int, default=64)
     evaluate.add_argument("--num-workers", type=int, default=2)
     evaluate.add_argument("--device", default="auto")
     evaluate.set_defaults(func=cmd_evaluate)
 
-    predict = commands.add_parser("predict", help="predict the species of image files")
+    predict = commands.add_parser("predict", help="classification: species of images; colorization: colorize them")
     predict.add_argument("--task", choices=TASKS, required=True)
     predict.add_argument("--checkpoint", type=Path, required=True)
     predict.add_argument("--image", type=Path, nargs="+", required=True)
-    predict.add_argument("--top-k", type=int, default=5)
+    predict.add_argument("--top-k", type=int, default=5, help="classification: number of species shown")
+    predict.add_argument("--output-dir", type=Path, default=Path("outputs/colorization/predictions"),
+                         help="colorization: where <name>_colorized.png files are saved")
     predict.add_argument("--device", default="auto")
     predict.set_defaults(func=cmd_predict)
 
     gradcam = commands.add_parser("gradcam", help="save Grad-CAM figures of correctly and incorrectly classified images")
-    gradcam.add_argument("--task", choices=TASKS, required=True)
+    gradcam.add_argument("--task", choices=("classification",), required=True)
     gradcam.add_argument("--checkpoint", type=Path, required=True)
     gradcam.add_argument("--split", choices=("val", "test"), default="test")
     gradcam.add_argument("--num-examples", type=int, default=5, help="images per folder (correct, incorrect)")
