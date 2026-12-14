@@ -94,15 +94,18 @@ class CaptionEvalDataset(Dataset):
 
 
 def caption_dataset(split: str, features_dir: PathLike = FEATURES_DIR, vocab: Optional[Vocabulary] = None,
-                    descriptions: Optional[dict[str, list[str]]] = None, max_length: int = MAX_LENGTH):
-    """The training dataset for ``split="train"``, the evaluation dataset for "val" and "test".
+                    descriptions: Optional[dict[str, list[str]]] = None, max_length: int = MAX_LENGTH,
+                    pairs: Optional[bool] = None):
+    """(features, inputs, targets) pairs, or (features, row) photos with references.
 
+    By default "train" gives pairs and "val" / "test" give photos with references. ``pairs=True`` on
+    "val" gives the validation pairs used for the validation loss during training.
     ``descriptions`` replaces the CUB download (used by the tests).
     """
     data = load_features(Path(features_dir) / f"{split}.pt")
     descriptions = descriptions if descriptions is not None else load_descriptions()
     texts = [descriptions[data["source"]][i] for i in data["indices"]]
-    if split == "train":
+    if pairs if pairs is not None else split == "train":
         dataset = CaptionTrainDataset(data["features"], texts, vocab or Vocabulary.load(), max_length)
     else:
         dataset = CaptionEvalDataset(data["features"], texts)

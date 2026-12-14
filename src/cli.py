@@ -16,6 +16,9 @@ Examples:
     python -m src.cli evaluate --task colorization --checkpoint outputs/runs/<run>/best.pt --split test
     python -m src.cli predict --task colorization --checkpoint outputs/runs/<run>/best.pt --image bird.jpg
 
+    python -m src.cli train --task captioning --config configs/captioning.yaml          # attention decoder
+    python -m src.cli train --task captioning --set train.decoder=lstm                  # plain LSTM baseline
+
 Settings come from a YAML file (see ``configs/classification.yaml`` and ``configs/colorization.yaml``;
 each task uses its own file when ``--config`` is not given).
 Shortcut flags (``--model``, ``--epochs``, ``--lr``, ...) and generic
@@ -32,9 +35,10 @@ from typing import Any, Optional, Sequence
 
 import yaml
 
-TASKS = ("classification", "colorization")
+TASKS = ("classification", "colorization", "captioning")
 DEFAULT_CONFIG = Path("configs/classification.yaml")
-TASK_CONFIGS = {"classification": DEFAULT_CONFIG, "colorization": Path("configs/colorization.yaml")}
+TASK_CONFIGS = {"classification": DEFAULT_CONFIG, "colorization": Path("configs/colorization.yaml"),
+                "captioning": Path("configs/captioning.yaml")}
 DEFAULT_TUNING = Path("configs/tuning.yaml")
 
 
@@ -102,6 +106,8 @@ def default_run_name(model_name: str) -> str:
 def cmd_train(args: argparse.Namespace) -> None:
     if args.task == "colorization":
         return cmd_train_colorization(args)
+    if args.task == "captioning":
+        return cmd_train_captioning(args)
     from src.tasks.classification import train_classification
     from src.training import TrainConfig
     from src.training.tracking import MLflowTracker
@@ -152,6 +158,32 @@ def cmd_train_colorization(args: argparse.Namespace) -> None:
                            tracking_uri=tracking.get("tracking_uri"),
                            log_checkpoints=tracking.get("log_checkpoints", False),
                            tags={"task": "colorization", "encoder_stages_trained": stages}) as tracker:
+            run(tracker)
+    else:
+        run(None)
+
+
+def cmd_train_captioning(args: argparse.Namespace) -> None:
+    from src.captioning.task import train_captioning
+    from src.captioning.train import CaptionConfig
+    from src.training.tracking import MLflowTracker
+
+    settings = resolve_train_settings(args)
+    config = CaptionConfig.from_dict(settings["train"])
+    run_name = settings["output"].get("run_name") or default_run_name(f"captioning_{config.decoder}")
+    run_dir = Path(settings["output"].get("dir") or "outputs/runs") / run_name
+    num_workers = settings["data"].get("num_workers", 0)
+    tracking = settings["tracking"]
+
+    def run(tracker: Optional[MLflowTracker]) -> None:
+        train_captioning(config, run_dir, num_workers=num_workers, tracker=tracker)
+
+    if tracking.get("enabled", True):
+        with MLflowTracker(tracking.get("experiment", "captioning"), run_name=run_name,
+                           tracking_dir=tracking.get("dir", "outputs/mlflow"),
+                           tracking_uri=tracking.get("tracking_uri"),
+                           log_checkpoints=tracking.get("log_checkpoints", False),
+                           tags={"task": "captioning", "decoder": config.decoder}) as tracker:
             run(tracker)
     else:
         run(None)
@@ -222,6 +254,8 @@ def cmd_compare_tuning(args: argparse.Namespace) -> None:
 
 
 def cmd_evaluate(args: argparse.Namespace) -> None:
+    if args.task == "captioning":
+        raise SystemExit("evaluate --task captioning is not implemented yet (BLEU / METEOR / CIDEr come next)")
     if args.task == "colorization":
         from src.colorization.task import evaluate_colorization
 
@@ -239,6 +273,8 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
 
 
 def cmd_predict(args: argparse.Namespace) -> None:
+    if args.task == "captioning":
+        raise SystemExit("predict --task captioning is not implemented yet (caption generation comes next)")
     if args.task == "colorization":
         from src.colorization.task import predict_colorization
 

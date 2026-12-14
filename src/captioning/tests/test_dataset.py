@@ -86,6 +86,8 @@ class TestFromFeatureFiles(unittest.TestCase):
                              "a grey bird <unk> a <unk> <unk> <unk> a <unk> <unk>")  # photo 2, unknown words
             test = caption_dataset("test", tmp, vocab, descriptions)
             self.assertEqual(test.references, [["a black bird with a short beak"]])
+            test_pairs = caption_dataset("test", tmp, vocab, descriptions, pairs=True)  # e.g. validation loss
+            self.assertEqual((len(test_pairs), test_pairs.rows.tolist()), (1, [0]))
 
 
 if __name__ == "__main__":

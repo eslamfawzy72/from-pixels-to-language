@@ -1,0 +1,45 @@
+# Captioning (Milestone 2, Task 2.2): frozen Milestone 1 encoder -> LSTM decoder, trained on CUB captions.
+#   python -m src.cli train --task captioning --config configs/captioning.yaml                   # attention
+#   python -m src.cli train --task captioning --set train.decoder=lstm --run-name captioning_lstm # baseline
+# The encoder is not trained: its features are extracted once (src/captioning/features.py) and only the
+# decoder learns. Missing feature files are extracted first from train.encoder_checkpoint.
+
+train:
+  decoder: attention           # attention (Show, Attend and Tell) or lstm (Show and Tell baseline)
+  features_dir: outputs/captioning/features
+  encoder_checkpoint: checkpoints/resnet50_pretrained_best/best.pt   # same encoder as colorization
+  embed_dim: 256               # word embedding size
+  hidden_dim: 512              # LSTM memory size
+  project_dim: 512             # encoder features 2048 -> 512 ("map the latent space")
+  attention_dim: 256           # attention scoring layer (attention decoder only)
+  dropout: 0.5
+  epochs: 20
+  batch_size: 64
+  optimizer: adamw
+  learning_rate: 0.0004        # the Adam rate of Show, Attend and Tell
+  weight_decay: 0.0001
+  scheduler: cosine
+  warmup_epochs: 1
+  min_lr: 0.0
+  grad_clip: 5.0               # gradient norm limit: an LSTM over 31 steps can explode
+  attention_penalty: 1.0       # lambda of sum_i (1 - sum_t alpha_ti)^2 (attention decoder only)
+  label_smoothing: 0.0
+  early_stopping_patience: 4   # stop after 4 epochs without a lower validation loss
+  monitor: val_loss
+  amp: true                    # mixed precision on CUDA; ignored on CPU
+  seed: 42
+  device: auto
+
+data:
+  num_workers: 0               # features are already in memory: no loading work to parallelize
+
+output:
+  dir: outputs/runs
+  run_name: null               # null -> captioning_<decoder>_<timestamp>
+
+tracking:
+  enabled: true
+  experiment: captioning
+  dir: outputs/mlflow          # on Kaggle/Colab point this at persistent storage
+  tracking_uri: null
+  log_checkpoints: false
