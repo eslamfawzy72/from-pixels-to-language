@@ -88,9 +88,6 @@ class TestTrainingRun(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 ensure_features(CaptionConfig(features_dir=tmp, encoder_checkpoint=None))
 
-    def test_evaluate_not_ready_yet(self) -> None:
-        with self.assertRaises(SystemExit):
-            cli.main(["evaluate", "--task", "captioning", "--checkpoint", "x.pt"])
 
 
 if __name__ == "__main__":

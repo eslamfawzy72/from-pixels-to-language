@@ -111,6 +111,8 @@ def caption_dataset(split: str, features_dir: PathLike = FEATURES_DIR, vocab: Op
         dataset = CaptionEvalDataset(data["features"], texts)
     dataset.indices = data["indices"]  # photo index (in its Hugging Face split) of every feature row
     dataset.encoder = data["encoder"]
+    dataset.image_size = data["image_size"]
+    dataset.source = data["source"]
     return dataset
 
 

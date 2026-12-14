@@ -18,6 +18,8 @@ Examples:
 
     python -m src.cli train --task captioning --config configs/captioning.yaml          # attention decoder
     python -m src.cli train --task captioning --set train.decoder=lstm                  # plain LSTM baseline
+    python -m src.cli evaluate --task captioning --checkpoint outputs/runs/<run>/best.pt --split test --beam-size 3
+    python -m src.cli predict --task captioning --checkpoint outputs/runs/<run>/best.pt --image bird.jpg
 
 Settings come from a YAML file (see ``configs/classification.yaml`` and ``configs/colorization.yaml``;
 each task uses its own file when ``--config`` is not given).
@@ -255,7 +257,13 @@ def cmd_compare_tuning(args: argparse.Namespace) -> None:
 
 def cmd_evaluate(args: argparse.Namespace) -> None:
     if args.task == "captioning":
-        raise SystemExit("evaluate --task captioning is not implemented yet (BLEU / METEOR / CIDEr come next)")
+        from src.captioning.task import evaluate_captioning
+
+        if args.baseline == (args.checkpoint is not None):
+            raise SystemExit("evaluate --task captioning needs exactly one of --checkpoint or --baseline")
+        evaluate_captioning(None if args.baseline else args.checkpoint, split=args.split, beam_size=args.beam_size,
+                            features_dir=args.features_dir, device=args.device)
+        return
     if args.task == "colorization":
         from src.colorization.task import evaluate_colorization
 
@@ -274,11 +282,17 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
 
 def cmd_predict(args: argparse.Namespace) -> None:
     if args.task == "captioning":
-        raise SystemExit("predict --task captioning is not implemented yet (caption generation comes next)")
+        from src.captioning.task import predict_captioning
+
+        predict_captioning(args.checkpoint, args.image, encoder_checkpoint=args.encoder_checkpoint,
+                           beam_size=args.beam_size, output_dir=args.output_dir or "outputs/captioning/predictions",
+                           device=args.device)
+        return
     if args.task == "colorization":
         from src.colorization.task import predict_colorization
 
-        predict_colorization(args.checkpoint, args.image, output_dir=args.output_dir, device=args.device)
+        predict_colorization(args.checkpoint, args.image, output_dir=args.output_dir or "outputs/colorization/predictions",
+                             device=args.device)
         return
     from src.tasks.classification import predict_classification
 
@@ -348,7 +362,10 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--task", choices=TASKS, required=True)
     evaluate.add_argument("--checkpoint", type=Path)
     evaluate.add_argument("--baseline", action="store_true",
-                          help="colorization: score the gray input itself (no model, no checkpoint)")
+                          help="colorization: score the gray input itself; captioning: the most common caption")
+    evaluate.add_argument("--beam-size", type=int, default=3, help="captioning: 1 = greedy, >1 = beam search")
+    evaluate.add_argument("--features-dir", type=Path, default=Path("outputs/captioning/features"),
+                          help="captioning: where the extracted encoder features are")
     evaluate.add_argument("--split", choices=("val", "test"), default="test")
     evaluate.add_argument("--batch-size", type=int, default=64)
     evaluate.add_argument("--num-workers", type=int, default=2)
@@ -360,8 +377,12 @@ def build_parser() -> argparse.ArgumentParser:
     predict.add_argument("--checkpoint", type=Path, required=True)
     predict.add_argument("--image", type=Path, nargs="+", required=True)
     predict.add_argument("--top-k", type=int, default=5, help="classification: number of species shown")
-    predict.add_argument("--output-dir", type=Path, default=Path("outputs/colorization/predictions"),
-                         help="colorization: where <name>_colorized.png files are saved")
+    predict.add_argument("--output-dir", type=Path,
+                         help="colorization: <name>_colorized.png files; captioning: attention maps "
+                              "(default outputs/<task>/predictions)")
+    predict.add_argument("--beam-size", type=int, default=3, help="captioning: 1 = greedy, >1 = beam search")
+    predict.add_argument("--encoder-checkpoint", type=Path,
+                         help="captioning: the Milestone 1 best.pt (default: the one recorded in the checkpoint)")
     predict.add_argument("--device", default="auto")
     predict.set_defaults(func=cmd_predict)
 

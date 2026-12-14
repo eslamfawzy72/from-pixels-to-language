@@ -24,3 +24,7 @@ pyyaml
 ipykernel
 
 opencv-python
+
+#Captioning metrics (BLEU, METEOR, ROUGE-L, CIDEr; METEOR needs Java, else nltk is used)
+pycocoevalcap
+nltk
