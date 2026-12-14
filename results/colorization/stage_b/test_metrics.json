@@ -1,0 +1,8 @@
+{
+  "mae": 0.04575920980005478,
+  "psnr": 24.28193250797779,
+  "loss": 0.07791946354307659,
+  "images": 5790,
+  "split": "test",
+  "model": "/content/work/runs/colorization_stage_b/best.pt"
+}
