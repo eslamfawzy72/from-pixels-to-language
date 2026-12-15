@@ -14,6 +14,7 @@ Examples:
     python -m src.cli train --task colorization --config configs/colorization.yaml
     python -m src.cli evaluate --task colorization --baseline --split test       # gray baseline, no model
     python -m src.cli evaluate --task colorization --checkpoint outputs/runs/<run>/best.pt --split test
+    python -m src.cli evaluate --task colorization --benchmark eccv16 --split test  # open-source Zhang et al. 2016
     python -m src.cli predict --task colorization --checkpoint outputs/runs/<run>/best.pt --image bird.jpg
 
     python -m src.cli train --task captioning --config configs/captioning.yaml          # attention decoder
@@ -265,6 +266,8 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
         if args.benchmark:
             from src.captioning.benchmark import evaluate_benchmark
 
+            if args.benchmark != "blip":
+                raise SystemExit("evaluate --task captioning: the benchmark is blip")
             evaluate_benchmark(args.benchmark, split=args.split, beam_size=args.beam_size, prompt=args.prompt,
                                limit=args.limit, batch_size=args.batch_size, device=args.device)
             return
@@ -274,8 +277,16 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
     if args.task == "colorization":
         from src.colorization.task import evaluate_colorization
 
-        if args.baseline == (args.checkpoint is not None):
-            raise SystemExit("evaluate --task colorization needs exactly one of --checkpoint or --baseline")
+        if sum([args.baseline, args.checkpoint is not None, args.benchmark is not None]) != 1:
+            raise SystemExit("evaluate --task colorization needs exactly one of --checkpoint, --baseline or --benchmark")
+        if args.benchmark:
+            from src.colorization.benchmark import evaluate_benchmark
+
+            if args.benchmark != "eccv16":
+                raise SystemExit("evaluate --task colorization: the benchmark is eccv16")
+            evaluate_benchmark(args.benchmark, split=args.split, batch_size=args.batch_size,
+                               num_workers=args.num_workers, limit=args.limit, device=args.device)
+            return
         evaluate_colorization(None if args.baseline else args.checkpoint, split=args.split,
                               batch_size=args.batch_size, num_workers=args.num_workers, device=args.device)
         return
@@ -371,10 +382,11 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--baseline", action="store_true",
                           help="colorization: score the gray input itself; captioning: the most common caption")
     evaluate.add_argument("--beam-size", type=int, default=3, help="captioning: 1 = greedy, >1 = beam search")
-    evaluate.add_argument("--benchmark", choices=("blip",),
-                          help="captioning: score an open-source model (zero-shot) on the same photos and metrics")
+    evaluate.add_argument("--benchmark", choices=("blip", "eccv16"),
+                          help="score an open-source model on the same photos and metrics: "
+                               "blip (captioning) or eccv16 (colorization, Zhang et al. 2016)")
     evaluate.add_argument("--prompt", help='captioning benchmark: words every caption starts with, e.g. "this bird has"')
-    evaluate.add_argument("--limit", type=int, help="captioning benchmark: only the first N photos (quick check)")
+    evaluate.add_argument("--limit", type=int, help="benchmark: only the first N photos (quick check)")
     evaluate.add_argument("--features-dir", type=Path, default=Path("outputs/captioning/features"),
                           help="captioning: where the extracted encoder features are")
     evaluate.add_argument("--split", choices=("val", "test"), default="test")

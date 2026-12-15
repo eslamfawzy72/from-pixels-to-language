@@ -19,13 +19,31 @@ from-pixels-to-language/
 ├── configs/                  # Hyperparameters and run settings
 ├── notebooks/                # Experiments only (not part of the final code)
 └── src/
-    ├── data/                 # Datasets, transforms, augmentation
-    ├── models/               # Encoder, colorization model, caption decoder
+    ├── data/                 # Datasets, transforms, augmentation, caption cleaning and vocabulary
+    ├── models/               # Classification CNNs (from scratch and pretrained)
     ├── training/             # Training loops
-    └── evaluation/           # Metrics and benchmarking
+    ├── evaluation/           # Metrics and benchmarking
+    ├── colorization/         # Task 2.1: shared encoder, U-Net decoder, Lab data, training, metrics
+    ├── captioning/           # Task 2.2: feature extraction, LSTM decoders, beam search, metrics, BLIP benchmark
+    └── cli.py                # Command line interface for every task
 tests/                        # Synthetic-data correctness tests (unittest)
-results/                      # Generated benchmark output (not source code)
+results/                      # Saved scores, curves and figures of every task (not source code)
 ```
+
+## Trained models
+
+All trained checkpoints are in the team Google Drive folder: <https://drive.google.com/drive/folders/1cmIxMpEYPTRVXsbSro2DkyT81G8b0A78>.
+Put them under `checkpoints/` with the folder names used on the Drive, for example:
+
+```text
+checkpoints/
+├── resnet50_pretrained_best/best.pt      # Milestone 1 ResNet-50: the shared encoder of colorization and captioning
+├── colorization_stage_b_best/best.pt     # final colorization model
+├── captioning_attention/best.pt          # final captioning model (LSTM + attention)
+└── captioning_lstm/best.pt               # plain LSTM captioning baseline
+```
+
+`checkpoints/` is not committed. The commands below assume these paths.
 ## Installation
 
 ### 1. Create a virtual environment (Optional but recommended)
@@ -456,6 +474,135 @@ Training options in `TrainConfig` (and the `train:` section of the YAML file):
 - No mixed precision; no resuming from `last.pt`.
 - Peak memory is only measured on CUDA.
 - Training VGG and GoogLeNet without BatchNorm from scratch on ~6k images may be unstable; `batch_norm=True` is available as a documented deviation.
+
+## Colorization (Task 2.1)
+
+A grayscale photo goes in, a color photo comes out. Photos are converted to the Lab color space: the model gets the lightness channel **L** and predicts the two color channels **ab**. The encoder is the Milestone 1 ResNet-50 classifier (`resnet50_pretrained`) without its last layer. A U-Net decoder upsamples its features back to 224 × 224, with skip connections from every encoder stage. The grayscale/color pairs are built on the fly from the CUB photos; the 9 photos that are already grayscale are left out (their target would be "no color").
+
+| Module | Contents |
+|---|---|
+| `src/colorization/color.py` | RGB ↔ Lab conversion |
+| `src/colorization/dataset.py` | Lab pairs on the same train / validation / test split as classification |
+| `src/colorization/encoder.py` | Shared ResNet encoder: every stage's feature map, `freeze()` / `unfreeze(stages)` |
+| `src/colorization/decoder.py` | U-Net decoder (skip connections can be switched off for an ablation) |
+| `src/colorization/train.py`, `task.py` | Training loop, evaluation, gray baseline, prediction |
+| `src/colorization/metrics.py` | PSNR and MAE |
+| `configs/colorization.yaml` | Default settings (Option A: encoder frozen) |
+
+### Commands
+
+```bash
+# Gray baseline (no model, ab = 0): the score to beat
+python -m src.cli evaluate --task colorization --baseline --split test
+
+# Option A: encoder frozen, only the decoder is trained (up to 20 epochs, early stopping)
+python -m src.cli train --task colorization --run-name colorization_option_a \
+    --set train.encoder_checkpoint=checkpoints/resnet50_pretrained_best/best.pt
+
+# Stage B: continue from Option A with layer3 + layer4 of the encoder unfrozen (10 epochs)
+python -m src.cli train --task colorization --run-name colorization_stage_b \
+    --set train.init_checkpoint=outputs/runs/colorization_option_a/best.pt \
+    --set "train.trainable_stages=[layer3, layer4]" --set train.learning_rate=0.0001 --epochs 10
+
+# Control for Stage B: the same 10 extra epochs with the encoder still frozen
+python -m src.cli train --task colorization --run-name colorization_option_a_plus10 \
+    --set train.init_checkpoint=outputs/runs/colorization_option_a/best.pt \
+    --set train.learning_rate=0.0001 --epochs 10
+
+# Test scores (PSNR, MAE) and an example figure
+python -m src.cli evaluate --task colorization --checkpoint checkpoints/colorization_stage_b_best/best.pt --split test
+
+# Benchmark: the open-source colorizer of Zhang et al. (ECCV 2016), same test photos and metrics
+python -m src.cli evaluate --task colorization --benchmark eccv16 --split test
+
+# Colorize your own photos (color photos are converted to gray first) -> outputs/colorization/predictions/
+python -m src.cli predict --task colorization --checkpoint checkpoints/colorization_stage_b_best/best.pt --image bird.jpg
+```
+
+Training was run on a Colab / Kaggle T4 GPU (`notebooks/colorization_option_a.ipynb`, `notebooks/colorization_stage_b_colab.ipynb`). Runs are logged to MLflow (experiment `colorization`).
+
+### Results (test split, 5,790 photos)
+
+| Model | PSNR (dB, higher is better) | MAE (lower is better) |
+|---|---|---|
+| Gray baseline (no color) | 22.62 | 0.0586 |
+| Option A: encoder frozen | 24.18 | 0.0460 |
+| Control: Option A + 10 epochs, encoder frozen | 24.18 | 0.0459 |
+| **Stage B: layer3 + layer4 fine-tuned (final)** | **24.28** | **0.0458** |
+
+Scores, training curves and example figures are in `results/colorization/`.
+
+## Captioning (Task 2.2)
+
+The encoder is frozen, so every photo is run through it **once** and its last feature map is saved: a 7 × 7 grid of 49 regions with 2,048 numbers each. A decoder then writes the caption one word at a time, each word chosen from the image features and the words written so far.
+
+Two decoders are compared:
+
+- **Plain LSTM (Show and Tell):** sees the average of the 49 regions once, as its starting memory.
+- **LSTM with attention (Show, Attend and Tell), final model:** before every word it computes a weighted average of the 49 regions, so each word can look at a different part of the bird.
+
+Captions are cleaned and turned into word ids by `src/data/captions.py` (1,112-word vocabulary, at most 30 words). The model trains on (photo, caption) pairs with teacher forcing: it always gets the true previous word as input. At inference it feeds back its own words, with greedy decoding or beam search.
+
+| Module | Contents |
+|---|---|
+| `src/captioning/features.py` | Runs the frozen encoder once and saves the 49 region features of every photo |
+| `src/captioning/dataset.py` | Features paired with captions; all human captions of a photo as references |
+| `src/captioning/decoder.py` | Plain LSTM and attention LSTM decoders |
+| `src/captioning/train.py`, `task.py` | Training loop, evaluation, most-common-caption baseline, prediction |
+| `src/captioning/generate.py` | Greedy decoding and beam search |
+| `src/captioning/metrics.py` | BLEU-1 to 4, METEOR, ROUGE-L, CIDEr |
+| `src/captioning/benchmark.py` | Open-source BLIP captioner, scored with the same references and metrics |
+| `src/captioning/visualize.py` | Generated vs. human captions; per-word attention maps |
+| `configs/captioning.yaml` | Default settings (attention decoder) |
+
+### Commands
+
+```bash
+# 1. Extract the encoder features once (about 2.3 GB in outputs/captioning/features/)
+python -m src.captioning.features --encoder-checkpoint checkpoints/resnet50_pretrained_best/best.pt
+
+# 2. Train the two decoders
+python -m src.cli train --task captioning --run-name captioning_attention
+python -m src.cli train --task captioning --run-name captioning_lstm --set train.decoder=lstm
+
+# 3. Test scores: beam search with 3 beams, and greedy decoding (--beam-size 1)
+python -m src.cli evaluate --task captioning --checkpoint outputs/runs/captioning_attention/best.pt --split test --beam-size 3
+python -m src.cli evaluate --task captioning --checkpoint outputs/runs/captioning_attention/best.pt --split test --beam-size 1
+python -m src.cli evaluate --task captioning --checkpoint outputs/runs/captioning_lstm/best.pt --split test --beam-size 3
+
+# 4. Baseline (the most common training caption for every photo) and the BLIP benchmark
+python -m src.cli evaluate --task captioning --baseline --split test
+python -m src.cli evaluate --task captioning --benchmark blip --split test
+python -m src.cli evaluate --task captioning --benchmark blip --split test --prompt "this bird has"
+
+# 5. Caption your own photos; also saves an attention map per photo -> outputs/captioning/predictions/
+python -m src.cli predict --task captioning --checkpoint checkpoints/captioning_attention/best.pt --image bird.jpg \
+    --encoder-checkpoint checkpoints/resnet50_pretrained_best/best.pt
+```
+
+Training and the BLIP benchmark were run on a Colab T4 GPU (`notebooks/captioning_colab.ipynb`, `notebooks/captioning_benchmark_colab.ipynb`); the evaluations of our models run on CPU. Runs are logged to MLflow (experiment `captioning`).
+
+### Results (test split, 5,794 photos)
+
+| Model | Decoding | BLEU-4 | METEOR | ROUGE-L | CIDEr | Different captions |
+|---|---|---|---|---|---|---|
+| Most common training caption (baseline) | - | 0.576 | 0.691 | 0.706 | 0.405 | 1 |
+| Plain LSTM | beam 3 | 0.576 | 0.691 | 0.706 | 0.405 | 1 |
+| LSTM + attention | greedy | 0.500 | 0.609 | 0.622 | 0.460 | 1,365 |
+| **LSTM + attention (final)** | **beam 3** | **0.675** | **0.744** | **0.753** | **0.834** | 214 |
+| BLIP base, zero-shot (benchmark) | beam 3 | 0.074 | 0.218 | 0.322 | 0.034 | 1,449 |
+| BLIP base, prompt "this bird has" (benchmark) | beam 3 | 0.196 | 0.369 | 0.476 | 0.163 | 615 |
+
+The full analysis, the attention maps and example captions are in [results/captioning/README.md](results/captioning/README.md).
+
+## Running the Milestone 2 tests
+
+The colorization and captioning tests use random data only (no dataset or checkpoint needed):
+
+```bash
+python -m unittest discover -s src/colorization/tests -t . -v
+python -m unittest discover -s src/captioning/tests -t . -v
+```
 
 **References**
 - CUB-200-2011 Official Dataset Website
