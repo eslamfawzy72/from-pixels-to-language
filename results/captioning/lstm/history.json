@@ -1,0 +1,317 @@
+{
+  "config": {
+    "decoder": "lstm",
+    "features_dir": "/content/work/features",
+    "encoder_checkpoint": "/content/encoder/best.pt",
+    "embed_dim": 256,
+    "hidden_dim": 512,
+    "project_dim": 512,
+    "attention_dim": 256,
+    "dropout": 0.5,
+    "epochs": 20,
+    "batch_size": 64,
+    "optimizer": "adamw",
+    "learning_rate": 0.0004,
+    "weight_decay": 0.0001,
+    "scheduler": "cosine",
+    "warmup_epochs": 1,
+    "min_lr": 0.0,
+    "step_size": 10,
+    "gamma": 0.1,
+    "plateau_patience": 2,
+    "grad_clip": 5.0,
+    "attention_penalty": 1.0,
+    "label_smoothing": 0.0,
+    "early_stopping_patience": 4,
+    "monitor": "val_loss",
+    "amp": true,
+    "seed": 42,
+    "deterministic": false,
+    "device": "auto"
+  },
+  "best_epoch": 20,
+  "best_metric": 1.8828551780453757,
+  "stopped_early": false,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 2.8089623759910105,
+      "train_cross_entropy": 2.8089623759910105,
+      "val_loss": 2.3065779581582078,
+      "val_perplexity": 10.040008472705606,
+      "lr": 0.0002,
+      "epoch_seconds": 58.141878818999885,
+      "samples": [
+        "this bird has a white belly and breast with a black crown and a white belly",
+        "this bird has a white belly and breast with a black crown and a white belly",
+        "this bird has a white belly and breast with a black crown and a white belly"
+      ]
+    },
+    {
+      "epoch": 2,
+      "train_loss": 2.221123366655359,
+      "train_cross_entropy": 2.221123366655359,
+      "val_loss": 2.086703095157535,
+      "val_perplexity": 8.05830385992256,
+      "lr": 0.0004,
+      "epoch_seconds": 59.97059159199989,
+      "samples": [
+        "this bird has a white belly and breast with a black crown and a short pointy bill",
+        "this bird has a white belly and breast with a black crown and a short pointy bill",
+        "this bird has a white belly and breast with a black crown and a short pointy bill"
+      ]
+    },
+    {
+      "epoch": 3,
+      "train_loss": 2.0835966213889745,
+      "train_cross_entropy": 2.0835966213889745,
+      "val_loss": 2.015534872072118,
+      "val_perplexity": 7.504740383925604,
+      "lr": 0.0003972722606805445,
+      "epoch_seconds": 60.482381714999974,
+      "samples": [
+        "this bird has a white belly and breast with a black crown and a short pointy bill",
+        "this bird has a white belly and breast with a black crown and a short pointy bill",
+        "this bird has a white belly and breast with a black crown and a short pointy bill"
+      ]
+    },
+    {
+      "epoch": 4,
+      "train_loss": 2.0170736880310107,
+      "train_cross_entropy": 2.0170736880310107,
+      "val_loss": 1.9741323888705065,
+      "val_perplexity": 7.200369822006651,
+      "lr": 0.0003891634483401269,
+      "epoch_seconds": 60.558926575999976,
+      "samples": [
+        "this bird has a white belly and breast with a black crown and a short pointy bill",
+        "this bird has a white belly and breast with a black crown and a short pointy bill",
+        "this bird has a white belly and breast with a black crown and a short pointy bill"
+      ]
+    },
+    {
+      "epoch": 5,
+      "train_loss": 1.9739110006802323,
+      "train_cross_entropy": 1.9739110006802323,
+      "val_loss": 1.9453377950170472,
+      "val_perplexity": 6.99599466807543,
+      "lr": 0.0003758947502412978,
+      "epoch_seconds": 60.30024666899999,
+      "samples": [
+        "this bird has a white belly and breast with a black crown and a short pointy bill",
+        "this bird has a white belly and breast with a black crown and a short pointy bill",
+        "this bird has a white belly and breast with a black crown and a short pointy bill"
+      ]
+    },
+    {
+      "epoch": 6,
+      "train_loss": 1.9394296851902961,
+      "train_cross_entropy": 1.9394296851902961,
+      "val_loss": 1.9264125108301722,
+      "val_perplexity": 6.864838479504448,
+      "lr": 0.00035782810187927875,
+      "epoch_seconds": 60.848393661000046,
+      "samples": [
+        "this bird has a white belly and breast with a black crown and a long pointy bill",
+        "this bird has a white belly and breast with a black crown and a long pointy bill",
+        "this bird has a white belly and breast with a black crown and a long pointy bill"
+      ]
+    },
+    {
+      "epoch": 7,
+      "train_loss": 1.912967408567235,
+      "train_cross_entropy": 1.912967408567235,
+      "val_loss": 1.9157447128857412,
+      "val_perplexity": 6.791995000252353,
+      "lr": 0.00033545631432514825,
+      "epoch_seconds": 59.740524542,
+      "samples": [
+        "this bird has a white belly and breast with a black crown and a short pointy bill",
+        "this bird has a white belly and breast with a black crown and a short pointy bill",
+        "this bird has a white belly and breast with a black crown and a short pointy bill"
+      ]
+    },
+    {
+      "epoch": 8,
+      "train_loss": 1.8875903673601995,
+      "train_cross_entropy": 1.8875903673601995,
+      "val_loss": 1.9057832056360837,
+      "val_perplexity": 6.724672366977698,
+      "lr": 0.0003093896316244854,
+      "epoch_seconds": 60.59013294999977,
+      "samples": [
+        "this bird has a white belly and breast with a black crown and long pointy bill",
+        "this bird has a white belly and breast with a black crown and long pointy bill",
+        "this bird has a white belly and breast with a black crown and long pointy bill"
+      ]
+    },
+    {
+      "epoch": 9,
+      "train_loss": 1.8671695655094829,
+      "train_cross_entropy": 1.8671695655094829,
+      "val_loss": 1.8986394822632549,
+      "val_perplexity": 6.676804349323044,
+      "lr": 0.0002803390849305939,
+      "epoch_seconds": 61.622844476999944,
+      "samples": [
+        "this bird has a black crown a long bill and a white belly",
+        "this bird has a black crown a long bill and a white belly",
+        "this bird has a black crown a long bill and a white belly"
+      ]
+    },
+    {
+      "epoch": 10,
+      "train_loss": 1.8487636740080977,
+      "train_cross_entropy": 1.8487636740080977,
+      "val_loss": 1.8957202982525403,
+      "val_perplexity": 6.657341949807522,
+      "lr": 0.0002490970974281598,
+      "epoch_seconds": 60.71323621199963,
+      "samples": [
+        "this bird has a black crown a white belly and a black bill",
+        "this bird has a black crown a white belly and a black bill",
+        "this bird has a black crown a white belly and a black bill"
+      ]
+    },
+    {
+      "epoch": 11,
+      "train_loss": 1.8313479629691671,
+      "train_cross_entropy": 1.8313479629691671,
+      "val_loss": 1.8902929628008762,
+      "val_perplexity": 6.621308193920599,
+      "lr": 0.0002165158690944665,
+      "epoch_seconds": 60.21866606100002,
+      "samples": [
+        "this bird has a white belly and breast with a grey crown and white wingbars",
+        "this bird has a white belly and breast with a grey crown and white wingbars",
+        "this bird has a white belly and breast with a grey crown and white wingbars"
+      ]
+    },
+    {
+      "epoch": 12,
+      "train_loss": 1.8156804764328371,
+      "train_cross_entropy": 1.8156804764328371,
+      "val_loss": 1.8869642750068512,
+      "val_perplexity": 6.599304568072385,
+      "lr": 0.00018348413090553354,
+      "epoch_seconds": 59.60138225699984,
+      "samples": [
+        "this bird has a white belly and breast with a grey crown and wing",
+        "this bird has a white belly and breast with a grey crown and wing",
+        "this bird has a white belly and breast with a grey crown and wing"
+      ]
+    },
+    {
+      "epoch": 13,
+      "train_loss": 1.801844313332808,
+      "train_cross_entropy": 1.801844313332808,
+      "val_loss": 1.8866145759142225,
+      "val_perplexity": 6.596997200718599,
+      "lr": 0.00015090290257184022,
+      "epoch_seconds": 59.74081462899994,
+      "samples": [
+        "this bird has a white belly and breast with a black crown and long pointy bill",
+        "this bird has a white belly and breast with a black crown and long pointy bill",
+        "this bird has a white belly and breast with a black crown and long pointy bill"
+      ]
+    },
+    {
+      "epoch": 14,
+      "train_loss": 1.7904175953780588,
+      "train_cross_entropy": 1.7904175953780588,
+      "val_loss": 1.8876230712871602,
+      "val_perplexity": 6.60365359777946,
+      "lr": 0.00011966091506940612,
+      "epoch_seconds": 59.667671980999785,
+      "samples": [
+        "this bird has a white belly and breast with a grey crown and wing",
+        "this bird has a white belly and breast with a grey crown and wing",
+        "this bird has a white belly and breast with a grey crown and wing"
+      ]
+    },
+    {
+      "epoch": 15,
+      "train_loss": 1.778406251532636,
+      "train_cross_entropy": 1.778406251532636,
+      "val_loss": 1.8840189087987154,
+      "val_perplexity": 6.579895796401716,
+      "lr": 9.061036837551458e-05,
+      "epoch_seconds": 59.63052169699995,
+      "samples": [
+        "this bird has a white belly and breast with a grey crown and long pointy bill",
+        "this bird has a white belly and breast with a grey crown and long pointy bill",
+        "this bird has a white belly and breast with a grey crown and long pointy bill"
+      ]
+    },
+    {
+      "epoch": 16,
+      "train_loss": 1.770578577130697,
+      "train_cross_entropy": 1.770578577130697,
+      "val_loss": 1.8840604648981498,
+      "val_perplexity": 6.58016923688722,
+      "lr": 6.454368567485181e-05,
+      "epoch_seconds": 59.813413645999844,
+      "samples": [
+        "this bird has a white belly and breast with a grey crown and long pointy bill",
+        "this bird has a white belly and breast with a grey crown and long pointy bill",
+        "this bird has a white belly and breast with a grey crown and long pointy bill"
+      ]
+    },
+    {
+      "epoch": 17,
+      "train_loss": 1.7638082694700183,
+      "train_cross_entropy": 1.7638082694700183,
+      "val_loss": 1.8845150302674814,
+      "val_perplexity": 6.583161033878786,
+      "lr": 4.2171898120721294e-05,
+      "epoch_seconds": 60.077216918999966,
+      "samples": [
+        "this bird has a white belly and breast with a black crown and long pointy bill",
+        "this bird has a white belly and breast with a black crown and long pointy bill",
+        "this bird has a white belly and breast with a black crown and long pointy bill"
+      ]
+    },
+    {
+      "epoch": 18,
+      "train_loss": 1.7579656194757531,
+      "train_cross_entropy": 1.7579656194757531,
+      "val_loss": 1.883913899846806,
+      "val_perplexity": 6.579204884717052,
+      "lr": 2.41052497587022e-05,
+      "epoch_seconds": 59.95059747200003,
+      "samples": [
+        "this bird has a white belly and breast with a black crown and long pointy bill",
+        "this bird has a white belly and breast with a black crown and long pointy bill",
+        "this bird has a white belly and breast with a black crown and long pointy bill"
+      ]
+    },
+    {
+      "epoch": 19,
+      "train_loss": 1.7542608049948627,
+      "train_cross_entropy": 1.7542608049948627,
+      "val_loss": 1.883085423834669,
+      "val_perplexity": 6.573756428560385,
+      "lr": 1.0836551659873049e-05,
+      "epoch_seconds": 60.073023312999794,
+      "samples": [
+        "this bird has a white belly and breast with a black crown and long pointy bill",
+        "this bird has a white belly and breast with a black crown and long pointy bill",
+        "this bird has a white belly and breast with a black crown and long pointy bill"
+      ]
+    },
+    {
+      "epoch": 20,
+      "train_loss": 1.7523030059925024,
+      "train_cross_entropy": 1.7523030059925024,
+      "val_loss": 1.8828551780453757,
+      "val_perplexity": 6.572243023057177,
+      "lr": 2.727739319455535e-06,
+      "epoch_seconds": 59.62933979300033,
+      "samples": [
+        "this bird has a white belly and breast with a black crown and long pointy bill",
+        "this bird has a white belly and breast with a black crown and long pointy bill",
+        "this bird has a white belly and breast with a black crown and long pointy bill"
+      ]
+    }
+  ]
+}

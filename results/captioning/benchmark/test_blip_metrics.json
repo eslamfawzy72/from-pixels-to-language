@@ -1,0 +1,19 @@
+{
+  "bleu1": 0.4318616397879926,
+  "bleu2": 0.2542001906260725,
+  "bleu3": 0.14853422825818316,
+  "bleu4": 0.0744977563649198,
+  "meteor": 0.21799900598403882,
+  "meteor_source": "nltk",
+  "rouge_l": 0.3224883195760121,
+  "cider": 0.03426615390630669,
+  "images": 5794,
+  "mean_length": 8.099413186054539,
+  "distinct_captions": 0.25008629616845013,
+  "vocabulary_used": 323,
+  "split": "test",
+  "method": "blip",
+  "beam_size": 3,
+  "prompt": null,
+  "model": "Salesforce/blip-image-captioning-base (zero-shot, not trained on CUB)"
+}

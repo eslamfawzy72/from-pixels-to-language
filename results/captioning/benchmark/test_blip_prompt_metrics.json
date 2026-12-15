@@ -1,0 +1,19 @@
+{
+  "bleu1": 0.45198659322608997,
+  "bleu2": 0.37007523647614293,
+  "bleu3": 0.2949878813201303,
+  "bleu4": 0.19554064853913572,
+  "meteor": 0.36912972173417463,
+  "meteor_source": "nltk",
+  "rouge_l": 0.47578024481826464,
+  "cider": 0.16336941227784144,
+  "images": 5794,
+  "mean_length": 6.812219537452537,
+  "distinct_captions": 0.1061442871936486,
+  "vocabulary_used": 307,
+  "split": "test",
+  "method": "blip_prompt",
+  "beam_size": 3,
+  "prompt": "this bird has",
+  "model": "Salesforce/blip-image-captioning-base (zero-shot, not trained on CUB)"
+}

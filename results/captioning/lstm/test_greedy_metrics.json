@@ -1,0 +1,18 @@
+{
+  "bleu1": 0.8793795305488341,
+  "bleu2": 0.6878008170978405,
+  "bleu3": 0.5259936949155534,
+  "bleu4": 0.39692990929436434,
+  "meteor": 0.6269800154868004,
+  "meteor_source": "nltk",
+  "rouge_l": 0.582869769615881,
+  "cider": 0.20355199625457712,
+  "images": 5794,
+  "mean_length": 16.0,
+  "distinct_captions": 0.00017259233690024162,
+  "vocabulary_used": 14,
+  "split": "test",
+  "method": "greedy",
+  "beam_size": 1,
+  "model": "lstm decoder (outputs\\runs\\captioning_lstm\\best.pt)"
+}

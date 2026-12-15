@@ -1,0 +1,18 @@
+{
+  "bleu1": 0.9216095934517118,
+  "bleu2": 0.838714189469442,
+  "bleu3": 0.7543930900551848,
+  "bleu4": 0.6749085265575638,
+  "meteor": 0.7438996591516335,
+  "meteor_source": "nltk",
+  "rouge_l": 0.7533420217413207,
+  "cider": 0.8338751144145108,
+  "images": 5794,
+  "mean_length": 12.060925094925786,
+  "distinct_captions": 0.03693476009665171,
+  "vocabulary_used": 66,
+  "split": "test",
+  "method": "beam3",
+  "beam_size": 3,
+  "model": "attention decoder (outputs\\runs\\captioning_attention\\best.pt)"
+}

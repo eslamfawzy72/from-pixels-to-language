@@ -1,0 +1,261 @@
+{
+  "config": {
+    "decoder": "attention",
+    "features_dir": "/content/work/features",
+    "encoder_checkpoint": "/content/encoder/best.pt",
+    "embed_dim": 256,
+    "hidden_dim": 512,
+    "project_dim": 512,
+    "attention_dim": 256,
+    "dropout": 0.5,
+    "epochs": 20,
+    "batch_size": 64,
+    "optimizer": "adamw",
+    "learning_rate": 0.0004,
+    "weight_decay": 0.0001,
+    "scheduler": "cosine",
+    "warmup_epochs": 1,
+    "min_lr": 0.0,
+    "step_size": 10,
+    "gamma": 0.1,
+    "plateau_patience": 2,
+    "grad_clip": 5.0,
+    "attention_penalty": 1.0,
+    "label_smoothing": 0.0,
+    "early_stopping_patience": 4,
+    "monitor": "val_loss",
+    "amp": true,
+    "seed": 42,
+    "deterministic": false,
+    "device": "auto"
+  },
+  "best_epoch": 12,
+  "best_metric": 1.7570453440621767,
+  "stopped_early": true,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 25.31489745983179,
+      "train_cross_entropy": 2.8048308121409393,
+      "val_loss": 2.2878757907561464,
+      "val_perplexity": 9.853983510668929,
+      "lr": 0.0002,
+      "epoch_seconds": 89.542966955,
+      "samples": [
+        "this bird has a white belly and breast with a white belly",
+        "this bird has a white belly and a black bill",
+        "this bird has a yellow belly and breast with a yellow belly"
+      ]
+    },
+    {
+      "epoch": 2,
+      "train_loss": 24.677266518044586,
+      "train_cross_entropy": 2.1739454403015728,
+      "val_loss": 2.0100666489327437,
+      "val_perplexity": 7.463814786031816,
+      "lr": 0.0004,
+      "epoch_seconds": 92.14948706999996,
+      "samples": [
+        "this bird has a long bill and a white belly",
+        "this bird has a long neck and a long bill",
+        "this bird has a yellow belly and breast with a black crown and a short pointy bill"
+      ]
+    },
+    {
+      "epoch": 3,
+      "train_loss": 24.501152372744155,
+      "train_cross_entropy": 1.9983377792984967,
+      "val_loss": 1.9181271311525285,
+      "val_perplexity": 6.808195663924614,
+      "lr": 0.0003972722606805445,
+      "epoch_seconds": 89.21084502400004,
+      "samples": [
+        "this bird has a long black bill a white breast and a black crown",
+        "this bird has a long neck and a long neck and a long bill",
+        "this bird has a yellow belly and breast with a black crown and a black crown"
+      ]
+    },
+    {
+      "epoch": 4,
+      "train_loss": 24.41168183343614,
+      "train_cross_entropy": 1.9089577563526934,
+      "val_loss": 1.8656086384396793,
+      "val_perplexity": 6.459866412749045,
+      "lr": 0.0003891634483401269,
+      "epoch_seconds": 92.22061175600004,
+      "samples": [
+        "this bird has a long curved bill and a brown crown",
+        "this bird has a long neck and a long bill",
+        "this bird has a yellow belly and breast with a black crown and a short pointy bill"
+      ]
+    },
+    {
+      "epoch": 5,
+      "train_loss": 24.350253030528194,
+      "train_cross_entropy": 1.8475183235082457,
+      "val_loss": 1.8277065050845915,
+      "val_perplexity": 6.219605654135616,
+      "lr": 0.0003758947502412978,
+      "epoch_seconds": 94.26185158999988,
+      "samples": [
+        "this bird has a long curved bill and a white breast",
+        "this bird has a long neck and a long bill",
+        "this bird has a yellow breast and belly with a black crown and a short pointy bill"
+      ]
+    },
+    {
+      "epoch": 6,
+      "train_loss": 24.30119924130647,
+      "train_cross_entropy": 1.7984507989192355,
+      "val_loss": 1.8032864225555798,
+      "val_perplexity": 6.069561867941857,
+      "lr": 0.00035782810187927875,
+      "epoch_seconds": 91.76573617999998,
+      "samples": [
+        "this bird has wings that are brown and has a long bill",
+        "this bird has a long neck and a long bill",
+        "this bird has a yellow belly and breast with a black crown and a black cheek patch"
+      ]
+    },
+    {
+      "epoch": 7,
+      "train_loss": 24.259874259715303,
+      "train_cross_entropy": 1.757125435743163,
+      "val_loss": 1.7902031757370327,
+      "val_perplexity": 5.990669501434203,
+      "lr": 0.00033545631432514825,
+      "epoch_seconds": 91.31240989100002,
+      "samples": [
+        "this bird has a long curved bill a white throat and a brown crown",
+        "this bird has a long orange bill with a white throat and a white crown",
+        "this bird has a yellow belly and breast with a black superciliary and white eyebrow"
+      ]
+    },
+    {
+      "epoch": 8,
+      "train_loss": 24.22265005249908,
+      "train_cross_entropy": 1.7198788137251628,
+      "val_loss": 1.776570107960824,
+      "val_perplexity": 5.909552491311716,
+      "lr": 0.0003093896316244854,
+      "epoch_seconds": 91.40380618599988,
+      "samples": [
+        "this bird has wings that are brown and has a long bill",
+        "this bird has a long orange bill a white crown and a white throat",
+        "this bird has a yellow belly and breast with a black superciliary and white eyebrow"
+      ]
+    },
+    {
+      "epoch": 9,
+      "train_loss": 24.190258019365935,
+      "train_cross_entropy": 1.6874867605510349,
+      "val_loss": 1.7668827831140956,
+      "val_perplexity": 5.8525811321965096,
+      "lr": 0.0002803390849305939,
+      "epoch_seconds": 92.67224865800017,
+      "samples": [
+        "this bird has a long wingspan and a long bill",
+        "this bird has a long neck and a long bill",
+        "this bird has a yellow belly and breast with a black superciliary and white eyebrow"
+      ]
+    },
+    {
+      "epoch": 10,
+      "train_loss": 24.15858141089791,
+      "train_cross_entropy": 1.655800452977179,
+      "val_loss": 1.7643741504685861,
+      "val_perplexity": 5.837917556560172,
+      "lr": 0.0002490970974281598,
+      "epoch_seconds": 91.25672013100007,
+      "samples": [
+        "this bird has a long wingspan and a long bill",
+        "this bird has a long orange bill a white crown and a white throat",
+        "this bird has a yellow breast and belly with a black crown and a short bill"
+      ]
+    },
+    {
+      "epoch": 11,
+      "train_loss": 24.13069273415779,
+      "train_cross_entropy": 1.6278922161234366,
+      "val_loss": 1.758802091340439,
+      "val_perplexity": 5.805478794030623,
+      "lr": 0.0002165158690944665,
+      "epoch_seconds": 91.48395589500001,
+      "samples": [
+        "this bird has wings that are brown and has a long bill",
+        "this bird has a long orange bill with a white crown and a long neck",
+        "this bird has a yellow breast and belly with a black cheek patch"
+      ]
+    },
+    {
+      "epoch": 12,
+      "train_loss": 24.104091405945315,
+      "train_cross_entropy": 1.6012812822529274,
+      "val_loss": 1.7570453440621767,
+      "val_perplexity": 5.795288988037788,
+      "lr": 0.00018348413090553354,
+      "epoch_seconds": 90.21427017399992,
+      "samples": [
+        "this bird has a long curved bill a white breast and a grey back",
+        "this bird has a long orange bill a white throat and a white throat",
+        "this bird has a yellow belly and breast with a black superciliary and white eyebrow"
+      ]
+    },
+    {
+      "epoch": 13,
+      "train_loss": 24.080508492265537,
+      "train_cross_entropy": 1.5776795996559991,
+      "val_loss": 1.7594632798083751,
+      "val_perplexity": 5.809318578930945,
+      "lr": 0.00015090290257184022,
+      "epoch_seconds": 90.70549591500003,
+      "samples": [
+        "this bird has wings that are brown and has a long bill",
+        "this bird has a very long beak and a white neck",
+        "this bird has a yellow breast and belly with a black cheek patch"
+      ]
+    },
+    {
+      "epoch": 14,
+      "train_loss": 24.059411522808475,
+      "train_cross_entropy": 1.556567393216918,
+      "val_loss": 1.7625140838587379,
+      "val_perplexity": 5.827068733936467,
+      "lr": 0.00011966091506940612,
+      "epoch_seconds": 92.50575821899997,
+      "samples": [
+        "this bird has wings that are brown and has a long bill",
+        "this bird has a long orange bill a long neck and a white crown",
+        "this bird has a yellow breast and belly with a black cheek patch"
+      ]
+    },
+    {
+      "epoch": 15,
+      "train_loss": 24.04090108456819,
+      "train_cross_entropy": 1.5380500854885328,
+      "val_loss": 1.7630707190707269,
+      "val_perplexity": 5.8303131884815045,
+      "lr": 9.061036837551458e-05,
+      "epoch_seconds": 91.50870508499997,
+      "samples": [
+        "this bird has wings that are brown and has a long bill",
+        "this bird has a long orange bill a long neck and a white crown",
+        "this bird has a yellow belly and breast with a black superciliary and white eyebrow"
+      ]
+    },
+    {
+      "epoch": 16,
+      "train_loss": 24.026139625758173,
+      "train_cross_entropy": 1.5232753524457774,
+      "val_loss": 1.7633277627225747,
+      "val_perplexity": 5.831812026099984,
+      "lr": 6.454368567485181e-05,
+      "epoch_seconds": 92.78551899000013,
+      "samples": [
+        "this bird has wings that are brown and has a long bill",
+        "this bird has a long orange bill a white crown and a long white neck",
+        "this bird has a yellow breast and belly with a black cheek patch"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "bleu1": 0.874280865262903,
+  "bleu2": 0.7711421635717411,
+  "bleu3": 0.6732047379234877,
+  "bleu4": 0.5755824502402175,
+  "meteor": 0.6907726164954123,
+  "meteor_source": "nltk",
+  "rouge_l": 0.7059442049291057,
+  "cider": 0.405057924462116,
+  "images": 5794,
+  "mean_length": 12.0,
+  "distinct_captions": 0.00017259233690024162,
+  "vocabulary_used": 11,
+  "split": "test",
+  "method": "baseline",
+  "beam_size": null,
+  "model": "most common training caption"
+}
