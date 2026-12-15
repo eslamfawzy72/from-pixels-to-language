@@ -1,6 +1,6 @@
 # Colorization results (Task 2.1)
 
-Our final colorization model is the **U-Net decoder on the Milestone 1 ResNet-50 encoder (`resnet50_pretrained`), with the encoder's last two stages (layer3, layer4) fine-tuned (Stage B)**. On the 5,790 test photos it reaches **PSNR 24.28 dB and MAE 0.0458**, against 22.62 dB and 0.0586 for the gray input itself. The model gets backgrounds (leaves, water, sky) mostly right but paints birds in pale, safe colors and misses small bright patches such as yellow throats. Fine-tuning the encoder (Stage B) adds only 0.10 dB over training the decoder alone with the encoder frozen, within what one run can show.
+Our final colorization model is the **U-Net decoder on the Milestone 1 ResNet-50 encoder (`resnet50_pretrained`), with the encoder's last two stages (layer3, layer4) fine-tuned (Stage B)**. On the 5,790 test photos it reaches **PSNR 24.28 dB and MAE 0.0458**, against 22.62 dB and 0.0586 for the gray input itself. The model gets backgrounds (leaves, water, sky) mostly right but paints birds in pale, safe colors and misses small bright patches such as yellow throats. Fine-tuning the encoder (Stage B) adds only 0.10 dB over training the decoder alone with the encoder frozen, within what one run can show. The open-source colorizer of Zhang et al. (2016), run on the same photos without training on CUB, scores PSNR 21.99 dB: its colors are more vivid but often wrong, which these metrics punish.
 
 ## Task and data
 
@@ -56,7 +56,7 @@ Test split, 5,790 photos. Every score is computed on the RGB image rebuilt from 
 | Option A: encoder frozen | 24.18 | 0.0460 | 11.7 / 255 |
 | Control: Option A + 10 epochs, encoder frozen | 24.18 | 0.0459 | 11.7 / 255 |
 | **Stage B: layer3 + layer4 fine-tuned (final)** | **24.28** | **0.0458** | **11.7 / 255** |
-| Zhang et al. 2016 (benchmark) | to fill in | to fill in | |
+| Zhang et al. 2016, released weights (benchmark) | 21.99 | 0.0581 | 14.8 / 255 |
 
 **Metrics.** MAE is the mean absolute difference between predicted and true RGB values (0 to 1; 0 is perfect). PSNR is 10 · log10(1 / MSE) in dB per photo, averaged over photos (higher is better); +3 dB means the squared error halved. Because L is always exact, a photo with no color at all already scores 22.62 dB, so a model is judged by how far it beats that baseline. Stage B's +1.66 dB means about 32% less squared color error than the gray input.
 
@@ -76,7 +76,11 @@ We run an open-source model ourselves on our data (brief, Section 5.11): **Color
 
 **What differs.** The network expects 256 x 256 inputs, so L is resized to 256 for it and its colors resized back to 224. It is trained on a different dataset. It also has a different goal: it predicts a probability for each of 313 color bins and was designed to produce vivid, plausible colors rather than the average color, which PSNR and MAE penalize when the guess is wrong.
 
-**Result.** To fill in after the Colab run: PSNR, MAE, and how its examples compare with ours.
+**Result.** Zhang et al. score **PSNR 21.99 dB and MAE 0.0581** on the 5,790 test photos (97 s on a Colab T4), against 24.28 dB and 0.0458 for our final model. Their PSNR is even 0.63 dB below the gray input (22.62 dB); their MAE is about equal to it (0.0581 against 0.0586).
+
+**Why it scores lower.** `benchmark/test_eccv16_examples.png` shows the same 8 photos as our figure. Its colors are much more vivid than ours, and often right for the scene: green grass and leaves, blue water and sky. But many are wrong for the bird: the grey gull (#1655) turns pink, the grey albatross (#0) brown with an orange wingtip, the yellow throat of #5793 orange, and orange smudges appear in empty corners (#1655, #2484). A vivid wrong color is farther from the truth than gray, so PSNR, which squares the errors, drops below the gray baseline. MAE, which does not square them, ends up about equal to gray. Our model plays safe (muted colors), which these metrics reward. To a person, some of Zhang's photos look more colorful and lifelike than ours even where they are wrong: the scores measure closeness to the true colors, not realism.
+
+**Fairness.** Zhang's network was trained for vivid results on ImageNet, not on CUB, and it never saw these bird species with their true colors. Ours was trained on CUB photos with an L1 loss that directly lowers the error these metrics measure. The comparison shows that our model is better at matching the true colors of CUB birds. It does not show that our model is the better colorizer in general.
 
 ## Limitations
 
@@ -95,7 +99,7 @@ We run an open-source model ourselves on our data (brief, Section 5.11): **Color
 | `option_a/` | Encoder frozen: history, training curves, test scores, example figure |
 | `stage_b/` | Final model: history, training curves, test scores, example figure |
 | `control/` | Option A + 10 epochs, encoder frozen: history, curves, test scores, example figure |
-| `benchmark/` | Zhang et al. 2016 test scores and example figure (after the Colab run) |
+| `benchmark/` | Zhang et al. 2016 test scores and example figure |
 | `dataset_preview.png` | Grayscale inputs and their color targets |
 
 ## Reproduce

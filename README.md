@@ -529,6 +529,7 @@ Training was run on a Colab / Kaggle T4 GPU (`notebooks/colorization_option_a.ip
 | Option A: encoder frozen | 24.18 | 0.0460 |
 | Control: Option A + 10 epochs, encoder frozen | 24.18 | 0.0459 |
 | **Stage B: layer3 + layer4 fine-tuned (final)** | **24.28** | **0.0458** |
+| Zhang et al. 2016, released weights (benchmark) | 21.99 | 0.0581 |
 
 Scores, training curves and example figures are in `results/colorization/`.
 

@@ -1,0 +1,10 @@
+{
+  "mae": 0.05811523551150307,
+  "psnr": 21.985859893640708,
+  "loss": 0.10168393827678832,
+  "images": 5790,
+  "split": "test",
+  "method": "eccv16",
+  "model": "Zhang et al. 2016, Colorful Image Colorization (released weights, ImageNet, not trained on CUB)",
+  "seconds": 97.4
+}
