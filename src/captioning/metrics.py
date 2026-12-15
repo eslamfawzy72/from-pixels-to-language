@@ -9,8 +9,10 @@ text of both sides.
              penalty for captions shorter than the references. BLEU-1 = right words, BLEU-4 = right
              4-word phrases (fluency and word order). 0 to 1.
     METEOR   matches words also through stems and synonyms, balances precision and recall, and
-             penalizes scrambled order. Needs Java (pycocoevalcap); without Java NLTK's version is
-             used if its WordNet data is installed, else it is skipped. 0 to 1.
+             penalizes scrambled order. NLTK's version (needs its WordNet data, else it is skipped), so
+             every model is scored by the same implementation on every machine. The Java version
+             (pycocoevalcap) is used only with CAPTION_METEOR=java: its subprocess can hang on
+             thousands of captions (seen on Colab). 0 to 1.
     ROUGE-L  longest common subsequence with the best reference (F-measure). 0 to 1.
     CIDEr    n-gram agreement weighted by TF-IDF over the whole test set: words that every caption
              uses ("this", "bird", "has") count little, distinctive ones ("vermilion", "crest") count a
@@ -19,6 +21,7 @@ text of both sides.
 
 from __future__ import annotations
 
+import os
 import shutil
 from collections import Counter
 from typing import Sequence
@@ -27,7 +30,7 @@ from src.data.captions import preprocess_description
 
 
 def _meteor(references: dict, hypotheses: dict) -> tuple[float | None, str]:
-    if shutil.which("java"):
+    if os.environ.get("CAPTION_METEOR") == "java" and shutil.which("java"):
         try:
             from pycocoevalcap.meteor.meteor import Meteor
             return float(Meteor().compute_score(references, hypotheses)[0]), "pycocoevalcap (Java)"
