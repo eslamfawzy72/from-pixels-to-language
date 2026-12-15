@@ -5,6 +5,7 @@
 
     python -m src.cli evaluate --task captioning --checkpoint outputs/runs/<run>/best.pt --split test --beam-size 3
     python -m src.cli evaluate --task captioning --baseline --split test          # most common caption
+    python -m src.cli evaluate --task captioning --benchmark blip --split test    # open-source BLIP (benchmark.py)
     python -m src.cli predict --task captioning --checkpoint outputs/runs/<run>/best.pt --image bird.jpg
 
 If the feature files are missing, they are extracted first from ``train.encoder_checkpoint``.
@@ -122,6 +123,48 @@ def _photos(source: str, indices):
     return [hf[int(i)]["image"] for i in indices]
 
 
+def score_captions(references, generated, indices, directory: PathLike, stem: str,
+                   info: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Score ``generated[i]`` against ``references[i]`` and save <stem>_metrics.json and <stem>_captions.json.
+
+    Shared by our decoders, the baseline and the benchmark (benchmark.py), so all are scored the same way.
+    """
+    from pycocoevalcap.cider.cider import Cider
+
+    from src.captioning.metrics import caption_metrics
+
+    metrics = caption_metrics(references, generated)
+    metrics.update(info)
+    refs = {i: group for i, group in enumerate(references)}
+    per_image = Cider().compute_score(refs, {i: [g or "<empty>"] for i, g in enumerate(generated)})[1]
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / f"{stem}_metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    rows = [{"photo": int(indices[i]), "generated": generated[i], "cider": float(per_image[i]),
+             "references": references[i]} for i in range(len(generated))]
+    (directory / f"{stem}_captions.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
+    print(f"{info.get('model', stem)} on {info.get('split', '')} ({metrics['images']} photos, "
+          f"{info.get('method', '')}): BLEU-1 {metrics['bleu1']:.3f}  BLEU-4 {metrics['bleu4']:.3f}  "
+          f"METEOR {metrics['meteor'] if metrics['meteor'] is None else round(metrics['meteor'], 3)}  "
+          f"ROUGE-L {metrics['rouge_l']:.3f}  CIDEr {metrics['cider']:.3f}  "
+          f"distinct {metrics['distinct_captions']:.1%}  -> {directory}")
+    return metrics, rows
+
+
+def save_examples(directory: PathLike, stem: str, source: str, rows: list[dict[str, Any]]) -> dict[str, list[int]]:
+    """<stem>_best.png and <stem>_worst.png: the photos with the highest / lowest per-image CIDEr."""
+    from src.captioning.visualize import save_caption_examples
+
+    order = sorted(range(len(rows)), key=lambda i: rows[i]["cider"])
+    picks = {"best": order[-EXAMPLES:][::-1], "worst": order[:EXAMPLES]}
+    for kind, chosen in picks.items():
+        images = _photos(source, [rows[i]["photo"] for i in chosen])
+        save_caption_examples(Path(directory) / f"{stem}_{kind}.png", images, [rows[i]["generated"] for i in chosen],
+                              [rows[i]["references"] for i in chosen],
+                              [f"photo #{rows[i]['photo']}  CIDEr {rows[i]['cider']:.2f}" for i in chosen])
+    return picks
+
+
 def evaluate_captioning(checkpoint_path: Optional[PathLike] = None, split: str = "test", beam_size: int = 3,
                         features_dir: PathLike = FEATURES_DIR, output_dir: Optional[PathLike] = None,
                         device: str = "auto", figures: bool = True, descriptions=None) -> dict[str, Any]:
@@ -131,12 +174,10 @@ def evaluate_captioning(checkpoint_path: Optional[PathLike] = None, split: str =
     Writes <split>_<method>_metrics.json and _captions.json (and example / attention figures) next to
     the checkpoint, or to outputs/captioning/baseline/.
     """
-    from pycocoevalcap.cider.cider import Cider
-
     from src.captioning.generate import beam_search, generate_captions
-    from src.captioning.metrics import caption_metrics, most_common_caption
+    from src.captioning.metrics import most_common_caption
     from src.captioning.train import load_caption_model
-    from src.captioning.visualize import save_attention_map, save_caption_examples
+    from src.captioning.visualize import save_attention_map
     from src.training.train import resolve_device
 
     device = resolve_device(device)
@@ -157,32 +198,14 @@ def evaluate_captioning(checkpoint_path: Optional[PathLike] = None, split: str =
         ids = generate_captions(decoder, photos.features, vocab.start_id, vocab.end_id, beam_size, device=device)
         generated = [vocab.decode(row) for row in ids]
 
-    metrics = caption_metrics(photos.references, generated)
-    metrics.update({"split": split, "method": method, "beam_size": beam_size if decoder else None, "model": name})
-    refs = {i: group for i, group in enumerate(photos.references)}
-    per_image = Cider().compute_score(refs, {i: [g or "<empty>"] for i, g in enumerate(generated)})[1]
-    directory.mkdir(parents=True, exist_ok=True)
     stem = f"{split}_{method}"
-    (directory / f"{stem}_metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
-    rows = [{"photo": int(photos.indices[i]), "generated": generated[i], "cider": float(per_image[i]),
-             "references": photos.references[i]} for i in range(len(photos))]
-    (directory / f"{stem}_captions.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
-
-    print(f"{name} on {split} ({metrics['images']} photos, {method}): "
-          f"BLEU-1 {metrics['bleu1']:.3f}  BLEU-4 {metrics['bleu4']:.3f}  "
-          f"METEOR {metrics['meteor'] if metrics['meteor'] is None else round(metrics['meteor'], 3)}  "
-          f"ROUGE-L {metrics['rouge_l']:.3f}  CIDEr {metrics['cider']:.3f}  "
-          f"distinct {metrics['distinct_captions']:.1%}  -> {directory}")
+    metrics, rows = score_captions(photos.references, generated, photos.indices, directory, stem,
+                                   {"split": split, "method": method,
+                                    "beam_size": beam_size if decoder else None, "model": name})
 
     if figures and decoder is not None:
         try:
-            order = sorted(range(len(rows)), key=lambda i: rows[i]["cider"])
-            picks = {"best": order[-EXAMPLES:][::-1], "worst": order[:EXAMPLES]}
-            for kind, chosen in picks.items():
-                images = _photos(photos.source, [photos.indices[i] for i in chosen])
-                save_caption_examples(directory / f"{stem}_{kind}.png", images, [generated[i] for i in chosen],
-                                      [photos.references[i] for i in chosen],
-                                      [f"photo #{photos.indices[i]}  CIDEr {rows[i]['cider']:.2f}" for i in chosen])
+            picks = save_examples(directory, stem, photos.source, rows)
             if decoder.uses_attention:
                 for i in picks["best"][:2]:
                     ids, alphas = beam_search(decoder, photos.features[i].float().to(device), vocab.start_id,

@@ -119,9 +119,34 @@ class TestEvaluateAndPredict(unittest.TestCase):
                       "--beam-size", "2", "--output-dir", str(tmp / "pred"), "--device", "cpu"])
             self.assertTrue((tmp / "pred" / "bird_attention.png").is_file())
 
+    def test_benchmark_uses_the_same_references_and_metrics(self) -> None:
+        from src.captioning.benchmark import evaluate_benchmark
+
+        texts = {"train": descriptions(11), "test": descriptions(3)}
+        photos = [{"image": Image.new("L", (60, 40), 128)} for _ in range(3)]  # grayscale on purpose
+        seen = []
+
+        def fake_blip(images):
+            seen.extend(image.mode for image in images)
+            return ["A Bird, sitting on a branch!"] * len(images)
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(task, "_photos", lambda source, indices: [Image.new("RGB", (60, 40))] * len(indices)):
+            metrics = evaluate_benchmark("blip", split="test", batch_size=2, output_dir=tmp, device="cpu",
+                                         descriptions=texts, datasets=(photos, photos), captioner=fake_blip)
+            rows = json.loads((Path(tmp) / "test_blip_captions.json").read_text())
+            self.assertEqual(metrics["images"], 3)
+            self.assertEqual([row["generated"] for row in rows], ["a bird sitting on a branch"] * 3)  # cleaned
+            expected = data.CaptionEvalDataset(torch.zeros(3, 1, 1), texts["test"]).references
+            self.assertEqual([row["references"] for row in rows], expected)  # same answer keys as our decoders
+            self.assertTrue((Path(tmp) / "test_blip_best.png").is_file())
+        self.assertEqual(len(seen), 3)
+
     def test_evaluate_needs_checkpoint_or_baseline(self) -> None:
         with self.assertRaises(SystemExit):
             cli.main(["evaluate", "--task", "captioning"])
+        with self.assertRaises(SystemExit):
+            cli.main(["evaluate", "--task", "captioning", "--baseline", "--benchmark", "blip"])
 
 
 if __name__ == "__main__":

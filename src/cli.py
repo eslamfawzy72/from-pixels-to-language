@@ -19,6 +19,7 @@ Examples:
     python -m src.cli train --task captioning --config configs/captioning.yaml          # attention decoder
     python -m src.cli train --task captioning --set train.decoder=lstm                  # plain LSTM baseline
     python -m src.cli evaluate --task captioning --checkpoint outputs/runs/<run>/best.pt --split test --beam-size 3
+    python -m src.cli evaluate --task captioning --benchmark blip --split test --batch-size 32  # open-source BLIP
     python -m src.cli predict --task captioning --checkpoint outputs/runs/<run>/best.pt --image bird.jpg
 
 Settings come from a YAML file (see ``configs/classification.yaml`` and ``configs/colorization.yaml``;
@@ -259,8 +260,14 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
     if args.task == "captioning":
         from src.captioning.task import evaluate_captioning
 
-        if args.baseline == (args.checkpoint is not None):
-            raise SystemExit("evaluate --task captioning needs exactly one of --checkpoint or --baseline")
+        if sum([args.baseline, args.checkpoint is not None, args.benchmark is not None]) != 1:
+            raise SystemExit("evaluate --task captioning needs exactly one of --checkpoint, --baseline or --benchmark")
+        if args.benchmark:
+            from src.captioning.benchmark import evaluate_benchmark
+
+            evaluate_benchmark(args.benchmark, split=args.split, beam_size=args.beam_size, prompt=args.prompt,
+                               limit=args.limit, batch_size=args.batch_size, device=args.device)
+            return
         evaluate_captioning(None if args.baseline else args.checkpoint, split=args.split, beam_size=args.beam_size,
                             features_dir=args.features_dir, device=args.device)
         return
@@ -364,6 +371,10 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--baseline", action="store_true",
                           help="colorization: score the gray input itself; captioning: the most common caption")
     evaluate.add_argument("--beam-size", type=int, default=3, help="captioning: 1 = greedy, >1 = beam search")
+    evaluate.add_argument("--benchmark", choices=("blip",),
+                          help="captioning: score an open-source model (zero-shot) on the same photos and metrics")
+    evaluate.add_argument("--prompt", help='captioning benchmark: words every caption starts with, e.g. "this bird has"')
+    evaluate.add_argument("--limit", type=int, help="captioning benchmark: only the first N photos (quick check)")
     evaluate.add_argument("--features-dir", type=Path, default=Path("outputs/captioning/features"),
                           help="captioning: where the extracted encoder features are")
     evaluate.add_argument("--split", choices=("val", "test"), default="test")
