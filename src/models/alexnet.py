@@ -36,7 +36,7 @@ class AlexNet(nn.Module):
     9216-d flatten is preserved, and it lets other input sizes work.
     """
 
-    feature_channels = 256
+    feature_channels = 256      #the final number of channels elgyeen mel last conv layer
 
     def __init__(self, num_classes: int, in_channels: int = 3, dropout: float = 0.5) -> None:
         super().__init__()
@@ -56,7 +56,7 @@ class AlexNet(nn.Module):
             nn.ReLU(inplace=True),
             nn.MaxPool2d(kernel_size=3, stride=2),
         )
-        self.avgpool = nn.AdaptiveAvgPool2d((6, 6))
+        self.avgpool = nn.AdaptiveAvgPool2d((6, 6)) #to make sure that each feauture map is 6x6
         self.classifier = nn.Sequential(
             nn.Flatten(),
             nn.Linear(256 * 6 * 6, 4096),
